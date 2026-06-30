@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Trasa</title>
+<style>
+  :root{
+    --bg:#0d2b3e;
+    --bg2:#123a52;
+    --card:#15425d;
+    --ice:#eaf6fb;
+    --frost:#bfe8f5;
+    --accent:#ff7a59;
+    --accent2:#ffd166;
+    --line:#2a5a78;
+    --muted:#7fa8bf;
+    --good:#5fd0a6;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--ice);font-family:'Segoe UI',system-ui,-apple-system,sans-serif;height:100%;overflow-x:hidden;}
+  #app{display:flex;flex-direction:column;min-height:100vh;}
+
+  .topbar{
+    background:linear-gradient(180deg,var(--bg2),var(--bg));
+    padding:14px 16px 12px;
+    position:sticky; top:0; z-index:30;
+    border-bottom:1px solid var(--line);
+  }
+  .topbar h1{
+    font-family:Georgia, 'Times New Roman', serif;
+    font-size:22px; margin:0 0 2px; letter-spacing:0.3px; color:var(--ice);
+    font-style:italic;
+  }
+  .topbar .sub{font-size:12px; color:var(--muted);}
+  .tabs{display:flex; gap:6px; margin-top:10px;}
+  .tab{
+    flex:1; text-align:center; padding:8px 4px; border-radius:10px;
+    font-size:13px; font-weight:600; background:rgba(255,255,255,0.04);
+    color:var(--muted); border:1px solid transparent; cursor:pointer;
+  }
+  .tab.active{background:var(--accent); color:#1a1208; border-color:var(--accent);}
+
+  .screen{flex:1; padding:14px 14px 100px;}
+  .hidden{display:none !important;}
+
+  /* ROUTES screen */
+  .route-card{
+    background:var(--card); border-radius:14px; padding:14px 16px; margin-bottom:10px;
+    display:flex; justify-content:space-between; align-items:center;
+    border-left:4px solid var(--accent2); cursor:pointer;
+  }
+  .route-card .name{font-size:16px; font-weight:700;}
+  .route-card .count{font-size:12px; color:var(--muted); margin-top:2px;}
+  .route-card .arrow{color:var(--accent2); font-size:20px;}
+  .add-btn{
+    width:100%; padding:13px; border-radius:12px; border:1.5px dashed var(--muted);
+    background:transparent; color:var(--muted); font-size:14px; margin-top:6px;
+  }
+
+  /* CONTRACTORS screen */
+  .backrow{display:flex; align-items:center; gap:8px; margin-bottom:12px; color:var(--accent2); font-weight:600;}
+  .contractor-card{
+    background:var(--card); border-radius:14px; padding:13px 16px; margin-bottom:9px;
+    display:flex; justify-content:space-between; align-items:center; cursor:pointer;
+  }
+  .contractor-card .name{font-size:15px; font-weight:600;}
+  .contractor-card .today-badge{
+    font-size:11px; background:var(--good); color:#063; padding:3px 8px; border-radius:20px; font-weight:700;
+  }
+  .contractor-card .nodata{font-size:11px; color:var(--muted);}
+
+  /* ORDER screen */
+  .order-header{margin-bottom:10px;}
+  .order-header .who{font-size:19px; font-weight:800; font-family:Georgia,serif; font-style:italic;}
+  .order-header .where{font-size:12px; color:var(--muted);}
+  .saved-status{margin-top:6px; font-size:12.5px;}
+  .saved-status .ok{color:var(--good); font-weight:700;}
+  .saved-status .edit-link{color:var(--accent2); text-decoration:underline; margin-left:8px; cursor:pointer;}
+  .save-btn{
+    width:100%; padding:15px; border-radius:14px; border:none; background:var(--good);
+    color:#063; font-weight:800; font-size:15px; margin-top:16px;
+  }
+  .save-btn:disabled{opacity:0.5;}
+  .product-tile.locked{opacity:0.6;}
+  .product-tile.locked .qbtn{visibility:hidden;}
+  .wz-chip{
+    background:var(--bg2); border:1px solid var(--line); border-radius:12px; padding:10px 12px; margin-bottom:8px;
+    font-size:13px;
+  }
+  .wz-chip .wz-head{display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;}
+  .wz-chip .wz-time{color:var(--accent2); font-weight:700;}
+  .wz-chip .wz-del{color:var(--muted); font-size:11px; cursor:pointer;}
+  .wz-chip .wz-items{color:var(--frost); font-size:12.5px; line-height:1.5;}
+  .search-box{
+    width:100%; padding:11px 14px; border-radius:12px; border:1px solid var(--line);
+    background:var(--bg2); color:var(--ice); font-size:14px; margin:10px 0;
+  }
+  .search-box::placeholder{color:var(--muted);}
+
+  .product-grid{display:grid; grid-template-columns:1fr 1fr; gap:9px;}
+  .product-tile{
+    background:var(--card); border-radius:13px; padding:11px 10px; position:relative;
+    border:1.5px solid transparent; min-height:64px; display:flex; flex-direction:column; justify-content:center;
+  }
+  .product-tile.active{border-color:var(--accent2); background:#1a4f6e;}
+  .product-tile .pname{font-size:13.5px; font-weight:600; line-height:1.25; margin-bottom:6px; padding-right:40px;}
+  .qty-row{display:flex; align-items:center; gap:8px;}
+  .qbtn{
+    width:30px; height:30px; border-radius:8px; border:none; background:var(--bg2);
+    color:var(--ice); font-size:18px; font-weight:700; display:flex; align-items:center; justify-content:center;
+  }
+  .qbtn.plus{background:var(--accent); color:#1a1208;}
+  .qval{min-width:22px; text-align:center; font-size:15px; font-weight:700;}
+  .badge-qty{
+    position:absolute; top:8px; right:8px; background:var(--accent); color:#1a1208;
+    font-size:11px; font-weight:800; padding:2px 7px; border-radius:20px;
+  }
+
+  .order-summary{
+    background:var(--bg2); border-radius:14px; padding:13px 14px; margin:14px 0;
+    border:1px solid var(--line);
+  }
+  .order-summary h3{margin:0 0 8px; font-size:13px; color:var(--accent2); text-transform:uppercase; letter-spacing:0.5px;}
+  .order-summary .line{display:flex; justify-content:space-between; font-size:13.5px; padding:3px 0; border-bottom:1px dotted var(--line);}
+  .order-summary .empty{font-size:13px; color:var(--muted); font-style:italic;}
+  .order-summary .total-row{display:flex; justify-content:space-between; margin-top:8px; font-weight:800; font-size:14px; color:var(--good);}
+
+  .add-product-row{display:flex; gap:8px; margin-top:14px;}
+  .add-product-row input{flex:1; padding:11px; border-radius:10px; border:1px solid var(--line); background:var(--bg2); color:var(--ice);}
+  .add-product-row button{padding:0 16px; border-radius:10px; border:none; background:var(--accent); color:#1a1208; font-weight:700;}
+
+  /* SUMMARY (PODSUMOWANIE) screen */
+  .day-picker{display:flex; align-items:center; gap:10px; margin-bottom:14px;}
+  .day-picker input{flex:1; padding:10px; border-radius:10px; border:1px solid var(--line); background:var(--bg2); color:var(--ice);}
+  .summary-block{background:var(--card); border-radius:14px; padding:14px; margin-bottom:12px;}
+  .summary-block h4{margin:0 0 8px; font-size:14px; color:var(--accent2);}
+  .summary-block .row{display:flex; justify-content:space-between; font-size:14px; padding:4px 0; border-bottom:1px solid var(--line);}
+  .summary-block .row:last-child{border:none;}
+  .copy-btn{
+    width:100%; padding:13px; border-radius:12px; border:none; background:var(--accent);
+    color:#1a1208; font-weight:800; font-size:14px; margin-top:6px;
+  }
+  .empty-state{text-align:center; color:var(--muted); padding:40px 20px; font-size:14px;}
+
+  /* settings */
+  .settings-section{margin-bottom:20px;}
+  .settings-section h3{font-size:13px; color:var(--accent2); text-transform:uppercase; letter-spacing:0.5px; margin-bottom:8px;}
+  .chip-list{display:flex; flex-wrap:wrap; gap:7px;}
+  .chip{
+    background:var(--card); padding:7px 12px; border-radius:20px; font-size:13px; display:flex; align-items:center; gap:6px;
+  }
+  .chip .x{color:var(--accent); font-weight:800; cursor:pointer; font-size:15px;}
+  .row-input{display:flex; gap:8px; margin-top:10px;}
+  .row-input input{flex:1; padding:10px; border-radius:10px; border:1px solid var(--line); background:var(--bg2); color:var(--ice);}
+  .row-input select{padding:10px; border-radius:10px; border:1px solid var(--line); background:var(--bg2); color:var(--ice);}
+  .row-input button{padding:0 14px; border-radius:10px; border:none; background:var(--accent); color:#1a1208; font-weight:700;}
+  .route-edit-block{background:var(--card); border-radius:12px; padding:12px; margin-bottom:10px;}
+  .route-edit-block .rname{font-weight:700; margin-bottom:8px; display:flex; justify-content:space-between;}
+  .danger{color:#ff6b6b; font-size:12px;}
+
+  .toast{
+    position:fixed; bottom:18px; left:50%; transform:translateX(-50%);
+    background:var(--good); color:#063; padding:10px 18px; border-radius:30px; font-weight:700; font-size:13px;
+    opacity:0; transition:opacity 0.25s; pointer-events:none; z-index:99;
+  }
+  .toast.show{opacity:1;}
+
+  ::-webkit-scrollbar{display:none;}
+
+  .modal-overlay{
+    position:fixed; inset:0; background:rgba(5,15,25,0.72); z-index:200;
+    display:flex; align-items:flex-end; justify-content:center;
+  }
+  .modal-overlay.hidden{display:none;}
+  .modal-box{
+    width:100%; max-width:480px; background:var(--card); border-radius:18px 18px 0 0;
+    padding:20px 18px 26px; border-top:1px solid var(--line);
+  }
+  .modal-box h3{margin:0 0 12px; font-size:16px; color:var(--ice);}
+  .modal-box p{margin:0 0 14px; font-size:14px; color:var(--frost); line-height:1.4;}
+  .modal-box input, .modal-box select{
+    width:100%; padding:12px 14px; border-radius:10px; border:1px solid var(--line);
+    background:var(--bg2); color:var(--ice); font-size:15px; margin-bottom:14px;
+  }
+  .modal-actions{display:flex; gap:10px;}
+  .modal-actions button{flex:1; padding:13px; border-radius:12px; border:none; font-weight:700; font-size:14px;}
+  .modal-actions .cancel{background:var(--bg2); color:var(--muted);}
+  .modal-actions .ok{background:var(--accent); color:#1a1208;}
+  .modal-actions .danger-ok{background:#ff6b6b; color:#2a0000;}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <div class="topbar">
+    <h1>🍦 Trasa</h1>
+    <div class="sub" id="dateLabel"></div>
+    <div class="tabs">
+      <div class="tab active" data-tab="routes">Trasy</div>
+      <div class="tab" data-tab="summary">Faktury</div>
+      <div class="tab" data-tab="settings">Asortyment</div>
+    </div>
+  </div>
+
+  <!-- ROUTES -->
+  <div class="screen" id="screen-routes">
+    <div id="routeList"></div>
+    <button class="add-btn" id="addRouteBtn">+ Dodaj trasę</button>
+  </div>
+
+  <!-- CONTRACTORS -->
+  <div class="screen hidden" id="screen-contractors">
+    <div class="backrow" id="backToRoutes">← Wszystkie trasy</div>
+    <div id="contractorList"></div>
+    <button class="add-btn" id="addContractorBtn">+ Dodaj kontrahenta</button>
+  </div>
+
+  <!-- ORDER -->
+  <div class="screen hidden" id="screen-order">
+    <div class="backrow" id="backToContractors">← Lista kontrahentów</div>
+    <div class="order-header">
+      <div class="who" id="orderWho"></div>
+      <div class="where" id="orderWhere"></div>
+      <div class="saved-status" id="savedStatus"></div>
+    </div>
+    <div id="wzTodayList"></div>
+    <input class="search-box" id="productSearch" placeholder="Szukaj produktu...">
+    <div class="product-grid" id="productGrid"></div>
+    <div class="add-product-row">
+      <input id="quickAddProduct" placeholder="Nowy produkt (np. Rożek D)">
+      <button id="quickAddBtn">Dodaj</button>
+    </div>
+    <div class="order-summary">
+      <h3>Nowe WZ — pozycje</h3>
+      <div id="orderSummaryLines"></div>
+    </div>
+    <button class="save-btn" id="saveOrderBtn">💾 Zapisz jako WZ</button>
+  </div>
+
+  <!-- INVOICES -->
+  <div class="screen hidden" id="screen-summary">
+    <input class="search-box" id="invoiceSearch" placeholder="Szukaj kontrahenta...">
+    <div id="summaryContent"></div>
+  </div>
+
+  <!-- SETTINGS -->
+  <div class="screen hidden" id="screen-settings">
+    <div class="settings-section">
+      <h3>Produkty (cały asortyment)</h3>
+      <div class="chip-list" id="productChips"></div>
+      <div class="row-input">
+        <input id="newProductInput" placeholder="Nazwa nowego produktu">
+        <button id="newProductBtn">Dodaj</button>
+      </div>
+    </div>
+    <div class="settings-section">
+      <h3>Trasy i kontrahenci</h3>
+      <div class="row-input" style="margin-bottom:12px;">
+        <button id="quickAddContractorBtn" style="flex:1;">+ Dodaj kontrahenta (wybierz trasę)</button>
+        <button id="settingsAddRouteBtn">+ Trasa</button>
+      </div>
+      <div id="routeEditList"></div>
+    </div>
+  </div>
+
+</div>
+<div class="toast" id="toast"></div>
+
+<div class="modal-overlay hidden" id="modalOverlay">
+  <div class="modal-box" id="modalBox"></div>
+</div>
+
+
+<script>
+const todayStr = () => {
+  const d = new Date();
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+};
+const todayLabel = () => {
+  const d = new Date();
+  return d.toLocaleDateString('pl-PL', {weekday:'long', day:'numeric', month:'long'});
+};
+document.getElementById('dateLabel').textContent = todayLabel();
+
+let DB = null; // { routes:[{id,name,contractors:[{id,name}]}], products:[name,...], orders:{ "date|contractorId": {productName:qty} } }
+let currentRouteId = null;
+let currentContractorId = null;
+
+const SCRIPT_URL ='https://script.google.com/macros/s/AKfycbxfVGctcgmuRrrLNldUFOC10K0TEFuW-_xyNhubbLrtVqdttaG1Bueefqxd5fCmsEVwQQ/exec'
+
+const DEFAULT_DB = {
+  routes: [
+    { id:'r1', name:'Bandy / Wielogłówka', contractors:[{id:'c1',name:'Bandy'},{id:'c2',name:'Wielogłówka'}] },
+    { id:'r2', name:'Bobrowniki GS', contractors:[{id:'c3',name:'Bobrowniki GS'}] },
+    { id:'r3', name:'Rudka', contractors:[{id:'c4',name:'Rudka'}] },
+    { id:'r4', name:'GS Lisia Góra', contractors:[{id:'c5',name:'GS Lisia Góra'}] },
+    { id:'r5', name:'Radłów', contractors:[{id:'c6',name:'Radłów'}] },
+    { id:'r6', name:'WAM POL', contractors:[{id:'c7',name:'WAM POL'}] },
+    { id:'r7', name:'Olchów GS', contractors:[{id:'c8',name:'Olchów GS'}] },
+    { id:'r8', name:'Barnaś Lipiny', contractors:[{id:'c9',name:'Barnaś Lipiny'}] },
+    { id:'r9', name:'Dęga Jastrzębka', contractors:[{id:'c10',name:'Dęga Jastrzębka'}] },
+    { id:'r10', name:'DEMBO', contractors:[{id:'c11',name:'DEMBO'}] },
+  ],
+  products: [
+    'Rożek A','Rożek B','Rożek C','Grand Mix','Kostka mix','Ice patyk','Kubek 4,5m',
+    'Świder','Rolada','Vibes 6x','Oskar','Top śmietankowy','Koktajl','Solo','Tartufo','Panda'
+  ],
+  orders: {},
+  wz: {},             // contractorId -> [{id, date, time, items:{product:qty}}]
+  invoiceClosed: {}   // contractorId -> dateStr after which WZs count toward the open invoice
+};
+
+function uid(){ return 'x'+Math.random().toString(36).slice(2,9); }
+
+async function loadDB(){
+  try{
+    showToast('Pobieram dane z Dysku...');
+    const response = await fetch(SCRIPT_URL, {
+      method: 'GET',
+      redirect: 'follow'
+    });
+    const text = await response.text();
+    
+    // Sprawdzamy, czy chmura zwróciła poprawny format JSON
+    if(text && text.trim().startsWith('{')){
+      DB = JSON.parse(text);
+      if(!DB.wz) DB.wz = {};
+      if(!DB.invoiceClosed) DB.invoiceClosed = {};
+      showToast('Wczytano bazę ✓');
+      return;
+    } else {
+      console.error('Otrzymano nieprawidłowy format danych z chmury:', text);
+    }
+  }catch(e){ 
+    console.error('Błąd połączenia lub CORS przy wczytywaniu:', e);
+  }
+  
+  // BEZPIECZNY SPADEK: Jeśli chmura nie odpowie, ładujemy czysty szablon TYLKO w pamięci telefonu.
+  // USUNĘLIŚMY stąd polecenie zapisu ("await saveDB();"), więc aplikacja NIGDY sama nie skasuje pliku na Dysku!
+  DB = JSON.parse(JSON.stringify(DEFAULT_DB));
+  showToast('Błąd chmury - uruchomiono tryb lokalny ⚠️');
+}
+
+let saveTimer = null;
+async function saveDB(){
+  try{
+    // Wysyłamy zmieniony obiekt DB na Dysk Google
+    await fetch(SCRIPT_URL, {
+      method: 'POST',
+      mode: 'no-cors', // POPRAWKA: Kluczowe dla ominięcia blokady CORS w przeglądarce
+      body: JSON.stringify(DB),
+      headers: {
+        // Używamy text/plain, aby ominąć rygorystyczne blokady CORS w przeglądarkach
+        'Content-Type': 'text/plain;charset=utf-8' 
+      }
+    });
+  }catch(e){ 
+    console.error('Błąd zapisu na Dysk', e); 
+    showToast('Błąd zapisu!');
+  }
+}
+
+function saveDBDebounced(){
+  clearTimeout(saveTimer);
+  // Wydłużamy czas zapisu do 1 sekundy (1000ms), 
+  // aby nie spamować serwerów Google przy szybkim klikaniu plus/minus
+  saveTimer = setTimeout(saveDB, 1000); 
+}
+
+// ---------- CUSTOM MODALS (prompt/confirm are blocked in this environment) ----------
+const modalOverlay = document.getElementById('modalOverlay');
+const modalBox = document.getElementById('modalBox');
+
+function closeModal(){
+  modalOverlay.classList.add('hidden');
+  modalBox.innerHTML = '';
+}
+
+function askText({title, placeholder='', extraSelect=null}){
+  return new Promise(resolve=>{
+    modalOverlay.classList.remove('hidden');
+    let selectHtml = '';
+    if(extraSelect){
+      selectHtml = `<select id="modalSelect">${extraSelect.options.map(o=>`<option value="${o.id}">${o.name}</option>`).join('')}</select>`;
+    }
+    modalBox.innerHTML = `
+      <h3>${title}</h3>
+      ${selectHtml}
+      <input id="modalInput" type="text" placeholder="${placeholder}" autofocus>
+      <div class="modal-actions">
+        <button class="cancel" id="modalCancel">Anuluj</button>
+        <button class="ok" id="modalOk">Dodaj</button>
+      </div>`;
+    const input = document.getElementById('modalInput');
+    setTimeout(()=>input.focus(), 50);
+    const finish = (val)=>{ closeModal(); resolve(val); };
+    document.getElementById('modalCancel').addEventListener('click', ()=>finish(null));
+    document.getElementById('modalOk').addEventListener('click', ()=>{
+      const val = input.value.trim();
+      const sel = extraSelect ? document.getElementById('modalSelect').value : null;
+      if(!val){ finish(null); return; }
+      finish(extraSelect ? {value:val, selected:sel} : val);
+    });
+    input.addEventListener('keydown', e=>{ if(e.key==='Enter') document.getElementById('modalOk').click(); });
+  });
+}
+
+function askConfirm({title, message, danger=true}){
+  return new Promise(resolve=>{
+    modalOverlay.classList.remove('hidden');
+    modalBox.innerHTML = `
+      <h3>${title}</h3>
+      <p>${message}</p>
+      <div class="modal-actions">
+        <button class="cancel" id="modalCancel">Anuluj</button>
+        <button class="${danger?'danger-ok':'ok'}" id="modalOk">${danger?'Usuń':'OK'}</button>
+      </div>`;
+    const finish = (val)=>{ closeModal(); resolve(val); };
+    document.getElementById('modalCancel').addEventListener('click', ()=>finish(false));
+    document.getElementById('modalOk').addEventListener('click', ()=>finish(true));
+  });
+}
+
+// ---------- TABS ----------
+document.querySelectorAll('.tab').forEach(tab=>{
+  tab.addEventListener('click', ()=>{
+    document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+    tab.classList.add('active');
+    const target = tab.dataset.tab;
+    document.querySelectorAll('.screen').forEach(s=>s.classList.add('hidden'));
+    if(target==='routes'){ document.getElementById('screen-routes').classList.remove('hidden'); renderRoutes(); }
+    if(target==='summary'){ document.getElementById('screen-summary').classList.remove('hidden'); renderSummary(); }
+    if(target==='settings'){ document.getElementById('screen-settings').classList.remove('hidden'); renderSettings(); }
+  });
+});
+
+function goToScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.add('hidden'));
+  document.getElementById(id).classList.remove('hidden');
+}
+
+// ---------- ROUTES SCREEN ----------
+function renderRoutes(){
+  const list = document.getElementById('routeList');
+  list.innerHTML = '';
+  const dStr = todayStr();
+  DB.routes.forEach(route=>{
+    let ordersToday = 0;
+    route.contractors.forEach(c=>{
+      ordersToday += (DB.wz[c.id]||[]).filter(w=>w.date===dStr).length;
+    });
+    const div = document.createElement('div');
+    div.className = 'route-card';
+    div.innerHTML = `<div><div class="name">${route.name}</div><div class="count">${route.contractors.length} kontrahentów${ordersToday? ' · '+ordersToday+' WZ dziś':''}</div></div><div class="arrow">›</div>`;
+    div.addEventListener('click', ()=>{ currentRouteId = route.id; renderContractors(); goToScreen('screen-contractors'); });
+    list.appendChild(div);
+  });
+}
+
+document.getElementById('addRouteBtn').addEventListener('click', async ()=>{
+  const name = await askText({title:'Nowa trasa', placeholder:'np. Zalesie / Górki'});
+  if(!name) return;
+  DB.routes.push({id:uid(), name:name.trim(), contractors:[]});
+  await saveDB();
+  renderRoutes();
+  showToast('Trasa dodana');
+});
+
+document.getElementById('backToRoutes').addEventListener('click', ()=>{
+  goToScreen('screen-routes'); renderRoutes();
+});
+document.getElementById('backToContractors').addEventListener('click', ()=>{
+  goToScreen('screen-contractors'); renderContractors();
+});
+
+// ---------- CONTRACTORS SCREEN ----------
+function renderContractors(){
+  const route = DB.routes.find(r=>r.id===currentRouteId);
+  const list = document.getElementById('contractorList');
+  list.innerHTML = '';
+  const dStr = todayStr();
+  route.contractors.forEach(c=>{
+    const key = dStr+'|'+c.id;
+    const order = DB.orders[key];
+    const has = order && Object.keys(order).length>0;
+    const wzToday = (DB.wz[c.id]||[]).filter(w=>w.date===dStr).length;
+    const div = document.createElement('div');
+    div.className = 'contractor-card';
+    let badge = '<div class="nodata">brak dziś</div>';
+    if(wzToday>0) badge = `<div class="today-badge">${wzToday} WZ ✓</div>`;
+    if(has) badge += '<div class="nodata" style="color:var(--accent2); margin-left:6px;">+w trakcie</div>';
+    div.innerHTML = `<div class="name">${c.name}</div><div style="display:flex; align-items:center;">${badge}</div>`;
+    div.addEventListener('click', ()=>{ currentContractorId = c.id; openOrder(); });
+    list.appendChild(div);
+  });
+}
+
+document.getElementById('addContractorBtn').addEventListener('click', async ()=>{
+  const name = await askText({title:'Nowy kontrahent', placeholder:'np. Sklep u Bogdana'});
+  if(!name) return;
+  const route = DB.routes.find(r=>r.id===currentRouteId);
+  route.contractors.push({id:uid(), name:name.trim()});
+  await saveDB();
+  renderContractors();
+  showToast('Kontrahent dodany');
+});
+
+// ---------- ORDER SCREEN ----------
+function getOrderKey(){ return todayStr()+'|'+currentContractorId; }
+
+function openOrder(){
+  const route = DB.routes.find(r=>r.id===currentRouteId);
+  const c = route.contractors.find(c=>c.id===currentContractorId);
+  document.getElementById('orderWho').textContent = c.name;
+  document.getElementById('orderWhere').textContent = route.name + ' · ' + todayLabel();
+  document.getElementById('productSearch').value = '';
+  renderWzTodayList();
+  renderProductGrid('');
+  renderOrderSummary();
+  goToScreen('screen-order');
+}
+
+function renderWzTodayList(){
+  const wrap = document.getElementById('wzTodayList');
+  const statusWrap = document.getElementById('savedStatus');
+  const list = (DB.wz[currentContractorId]||[]).filter(w=>w.date===todayStr());
+  if(list.length===0){
+    wrap.innerHTML = '';
+    statusWrap.innerHTML = '';
+    return;
+  }
+  statusWrap.innerHTML = `<span class="ok">✓ ${list.length} ${list.length===1?'WZ zapisane':'WZ zapisanych'} dzisiaj</span>`;
+  wrap.innerHTML = list.map(w=>{
+    const itemsStr = Object.entries(w.items).map(([p,q])=>`${p} ×${q}`).join(', ');
+    return `<div class="wz-chip">
+      <div class="wz-head"><span class="wz-time">WZ ${w.time}</span><span class="wz-del" data-delwz="${w.id}">usuń</span></div>
+      <div class="wz-items">${itemsStr}</div>
+    </div>`;
+  }).join('');
+  wrap.querySelectorAll('[data-delwz]').forEach(el=>{
+    el.addEventListener('click', async ()=>{
+      const ok = await askConfirm({title:'Usunąć to WZ?', message:'Te pozycje znikną z dzisiejszej listy i z faktury zbiorczej.'});
+      if(ok){
+        DB.wz[currentContractorId] = DB.wz[currentContractorId].filter(w=>w.id!==el.dataset.delwz);
+        await saveDB();
+        renderWzTodayList();
+      }
+    });
+  });
+}
+
+function renderProductGrid(filter){
+  const grid = document.getElementById('productGrid');
+  grid.innerHTML = '';
+  const key = getOrderKey();
+  const order = DB.orders[key] || {};
+  const f = filter.trim().toLowerCase();
+  DB.products
+    .filter(p=>p.toLowerCase().includes(f))
+    .forEach(p=>{
+      const qty = order[p] || 0;
+      const tile = document.createElement('div');
+      tile.className = 'product-tile' + (qty>0?' active':'');
+      tile.innerHTML = `
+        ${qty>0?`<div class="badge-qty">${qty}</div>`:''}
+        <div class="pname">${p}</div>
+        <div class="qty-row">
+          <button class="qbtn minus">−</button>
+          <div class="qval">${qty}</div>
+          <button class="qbtn plus">+</button>
+        </div>`;
+      tile.querySelector('.minus').addEventListener('click', ()=>changeQty(p,-1));
+      tile.querySelector('.plus').addEventListener('click', ()=>changeQty(p,1));
+      grid.appendChild(tile);
+    });
+}
+
+async function changeQty(product, delta){
+  const key = getOrderKey();
+  if(!DB.orders[key]) DB.orders[key] = {};
+  const cur = DB.orders[key][product] || 0;
+  let next = cur + delta;
+  if(next <= 0){ delete DB.orders[key][product]; }
+  else { DB.orders[key][product] = next; }
+  if(Object.keys(DB.orders[key]).length===0) delete DB.orders[key];
+  saveDBDebounced();
+  renderProductGrid(document.getElementById('productSearch').value);
+  renderOrderSummary();
+}
+
+document.getElementById('productSearch').addEventListener('input', (e)=>{
+  renderProductGrid(e.target.value);
+});
+
+document.getElementById('quickAddBtn').addEventListener('click', async ()=>{
+  const input = document.getElementById('quickAddProduct');
+  const name = input.value.trim();
+  if(!name) return;
+  if(!DB.products.includes(name)) DB.products.push(name);
+  input.value = '';
+  await saveDB();
+  renderProductGrid(document.getElementById('productSearch').value);
+  changeQty(name, 1);
+});
+
+function renderOrderSummary(){
+  const key = getOrderKey();
+  const order = DB.orders[key] || {};
+  const wrap = document.getElementById('orderSummaryLines');
+  const entries = Object.entries(order);
+  if(entries.length===0){
+    wrap.innerHTML = '<div class="empty">Jeszcze nic nie dodano</div>';
+    return;
+  }
+  let total = 0;
+  wrap.innerHTML = entries.map(([p,q])=>{ total+=q; return `<div class="line"><span>${p}</span><span>${q}×</span></div>`; }).join('')
+    + `<div class="total-row"><span>Razem pozycji</span><span>${total}</span></div>`;
+}
+
+document.getElementById('saveOrderBtn').addEventListener('click', async ()=>{
+  const key = getOrderKey();
+  const order = DB.orders[key] || {};
+  if(Object.keys(order).length===0){
+    showToast('Brak pozycji do zapisania');
+    return;
+  }
+  const now = new Date();
+  const timeStr = String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
+  if(!DB.wz[currentContractorId]) DB.wz[currentContractorId] = [];
+  DB.wz[currentContractorId].push({
+    id: uid(),
+    date: todayStr(),
+    time: timeStr,
+    items: JSON.parse(JSON.stringify(order))
+  });
+  DB.orders[key] = {}; // clear draft so they can start the next WZ right away
+  await saveDB();
+  renderWzTodayList();
+  renderProductGrid(document.getElementById('productSearch').value);
+  renderOrderSummary();
+  showToast('WZ zapisane ✓ — możesz dodawać dalej');
+});
+
+// ---------- INVOICES (Faktury) SCREEN ----------
+function getContractorInvoice(contractorId){
+  const closedAfter = DB.invoiceClosed[contractorId] || '';
+  const all = (DB.wz[contractorId]||[]).filter(w => w.date > closedAfter);
+  all.sort((a,b)=> a.date===b.date ? a.time.localeCompare(b.time) : a.date.localeCompare(b.date));
+  const byDate = {};
+  const grandTotal = {};
+  all.forEach(w=>{
+    if(!byDate[w.date]) byDate[w.date] = [];
+    byDate[w.date].push(w);
+    Object.entries(w.items).forEach(([p,q])=>{ grandTotal[p] = (grandTotal[p]||0) + q; });
+  });
+  return { byDate, grandTotal, wzCount: all.length };
+}
+
+document.getElementById('invoiceSearch').addEventListener('input', renderSummary);
+
+function renderSummary(){
+  const content = document.getElementById('summaryContent');
+  content.innerHTML = '';
+  const filter = (document.getElementById('invoiceSearch').value||'').trim().toLowerCase();
+
+  let any = false;
+
+  DB.routes.forEach(route=>{
+    route.contractors.forEach(c=>{
+      if(filter && !c.name.toLowerCase().includes(filter)) return;
+      const { byDate, grandTotal, wzCount } = getContractorInvoice(c.id);
+      if(wzCount===0) return;
+      any = true;
+
+      const dates = Object.keys(byDate).sort();
+      let dayBlocksHtml = dates.map(date=>{
+        let lines = byDate[date].map(w=>{
+          const itemsStr = Object.entries(w.items).map(([p,q])=>`${p} ×${q}`).join(', ');
+          return `<div class="row" style="border:none; padding:2px 0;"><span style="color:var(--muted); font-size:12px;">WZ ${w.time}</span></div>
+                  <div class="row" style="padding-top:0;"><span>${itemsStr}</span><span></span></div>`;
+        }).join('');
+        return `<div style="margin-top:8px; padding-top:8px; border-top:1px dotted var(--line);">
+          <div style="font-size:12.5px; color:var(--accent2); font-weight:700; margin-bottom:4px;">${date}</div>
+          ${lines}
+        </div>`;
+      }).join('');
+
+      let totalQty = Object.values(grandTotal).reduce((a,b)=>a+b,0);
+      const block = document.createElement('div');
+      block.className = 'summary-block';
+      block.innerHTML = `
+        <h4>${c.name} <span style="color:var(--muted); font-weight:400; font-size:12px;">· ${route.name}</span></h4>
+        <div class="row" style="border-bottom:1px solid var(--line); font-size:12px; color:var(--muted);">
+          <span>${wzCount} WZ</span><span>${totalQty} szt. razem</span>
+        </div>
+        ${dayBlocksHtml}
+        <div style="margin-top:12px; padding-top:8px; border-top:1px solid var(--line);">
+          ${Object.entries(grandTotal).sort((a,b)=>b[1]-a[1]).map(([p,q])=>`<div class="row"><span>${p}</span><span><strong>${q}×</strong></span></div>`).join('')}
+        </div>
+        <div style="display:flex; gap:8px; margin-top:10px;">
+          <button class="copy-btn" style="margin:0;" data-copy="${c.id}">📋 Kopiuj</button>
+          <button class="copy-btn" style="margin:0; background:var(--bg2); color:var(--frost);" data-close="${c.id}">Faktura wystawiona</button>
+        </div>
+      `;
+      content.appendChild(block);
+    });
+  });
+
+  if(!any){
+    content.innerHTML = '<div class="empty-state">Brak zapisanych WZ do rozliczenia.<br>Wejdź w kontrahenta, dodaj pozycje i kliknij Zapisz jako WZ.</div>';
+    return;
+  }
+
+  content.querySelectorAll('[data-copy]').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const cId = btn.dataset.copy;
+      const c = findContractor(cId);
+      const { byDate, grandTotal } = getContractorInvoice(cId);
+      let text = `${c.name}\n\n`;
+      Object.keys(byDate).sort().forEach(date=>{
+        text += `${date}:\n`;
+        byDate[date].forEach(w=>{
+          text += `  WZ ${w.time}: ` + Object.entries(w.items).map(([p,q])=>`${p} ×${q}`).join(', ') + '\n';
+        });
+      });
+      text += '\nRAZEM:\n';
+      Object.entries(grandTotal).forEach(([p,q])=>{ text += `${p}: ${q}\n`; });
+      navigator.clipboard.writeText(text).then(()=>showToast('Skopiowano!'));
+    });
+  });
+  content.querySelectorAll('[data-close]').forEach(btn=>{
+    btn.addEventListener('click', async ()=>{
+      const cId = btn.dataset.close;
+      const c = findContractor(cId);
+      const ok = await askConfirm({title:'Zamknąć fakturę?', message:`Wszystkie obecne WZ dla "${c.name}" zostaną rozliczone i znikną z otwartej faktury. Zaczniesz zbierać od nowa od kolejnego WZ.`, danger:false});
+      if(ok){
+        DB.invoiceClosed[cId] = todayStr();
+        await saveDB();
+        renderSummary();
+        showToast('Faktura zamknięta');
+      }
+    });
+  });
+}
+
+function findContractor(contractorId){
+  for(const r of DB.routes){
+    const c = r.contractors.find(x=>x.id===contractorId);
+    if(c) return c;
+  }
+  return null;
+}
+
+// ---------- SETTINGS SCREEN ----------
+function renderSettings(){
+  const chipsWrap = document.getElementById('productChips');
+  chipsWrap.innerHTML = '';
+  DB.products.forEach(p=>{
+    const chip = document.createElement('div');
+    chip.className = 'chip';
+    chip.innerHTML = `<span>${p}</span><span class="x">×</span>`;
+    chip.querySelector('.x').addEventListener('click', async ()=>{
+      const ok = await askConfirm({title:'Usunąć produkt?', message:`"${p}" zniknie z listy produktów. Wcześniejsze zamówienia z tym produktem zostaną zachowane w historii.`});
+      if(ok){
+        DB.products = DB.products.filter(x=>x!==p);
+        await saveDB();
+        renderSettings();
+        showToast('Usunięto');
+      }
+    });
+    chipsWrap.appendChild(chip);
+  });
+
+  const routeEditList = document.getElementById('routeEditList');
+  routeEditList.innerHTML = '';
+  DB.routes.forEach(route=>{
+    const block = document.createElement('div');
+    block.className = 'route-edit-block';
+    let contractorsHtml = route.contractors.map(c=>
+      `<div class="chip">${c.name}<span class="x" data-route="${route.id}" data-contractor="${c.id}">×</span></div>`
+    ).join('');
+    block.innerHTML = `
+      <div class="rname"><span>${route.name}</span><span class="danger" data-delroute="${route.id}">usuń trasę</span></div>
+      <div class="chip-list">${contractorsHtml}</div>
+      <button class="add-btn" style="margin-top:10px; padding:9px;" data-addcontractor="${route.id}">+ Dodaj kontrahenta tutaj</button>
+    `;
+    routeEditList.appendChild(block);
+  });
+
+  routeEditList.querySelectorAll('[data-addcontractor]').forEach(el=>{
+    el.addEventListener('click', async ()=>{
+      const route = DB.routes.find(r=>r.id===el.dataset.addcontractor);
+      const name = await askText({title:`Nowy kontrahent — ${route.name}`, placeholder:'np. Sklep u Bogdana'});
+      if(!name) return;
+      route.contractors.push({id:uid(), name:name.trim()});
+      await saveDB();
+      renderSettings();
+      showToast('Kontrahent dodany');
+    });
+  });
+
+  routeEditList.querySelectorAll('.x[data-contractor]').forEach(el=>{
+    el.addEventListener('click', async ()=>{
+      const route = DB.routes.find(r=>r.id===el.dataset.route);
+      const c = route.contractors.find(c=>c.id===el.dataset.contractor);
+      const ok = await askConfirm({title:'Usunąć kontrahenta?', message:`"${c.name}" zniknie z trasy "${route.name}". Wcześniejsze zamówienia zostaną zachowane w historii.`});
+      if(ok){
+        route.contractors = route.contractors.filter(c=>c.id!==el.dataset.contractor);
+        await saveDB();
+        renderSettings();
+        showToast('Usunięto');
+      }
+    });
+  });
+  routeEditList.querySelectorAll('[data-delroute]').forEach(el=>{
+    el.addEventListener('click', async ()=>{
+      const route = DB.routes.find(r=>r.id===el.dataset.delroute);
+      const ok = await askConfirm({title:'Usunąć trasę?', message:`Trasa "${route.name}" i wszyscy jej kontrahenci (${route.contractors.length}) znikną z listy.`});
+      if(ok){
+        DB.routes = DB.routes.filter(r=>r.id!==el.dataset.delroute);
+        await saveDB();
+        renderSettings();
+        showToast('Usunięto');
+      }
+    });
+  });
+}
+
+document.getElementById('newProductBtn').addEventListener('click', async ()=>{
+  const input = document.getElementById('newProductInput');
+  const name = input.value.trim();
+  if(!name) return;
+  if(!DB.products.includes(name)) DB.products.push(name);
+  input.value = '';
+  await saveDB();
+  renderSettings();
+});
+
+document.getElementById('quickAddContractorBtn').addEventListener('click', async ()=>{
+  if(DB.routes.length===0){ showToast('Najpierw dodaj trasę'); return; }
+  const result = await askText({
+    title:'Nowy kontrahent',
+    placeholder:'Nazwa kontrahenta',
+    extraSelect:{options: DB.routes.map(r=>({id:r.id, name:r.name}))}
+  });
+  if(!result) return;
+  const route = DB.routes.find(r=>r.id===result.selected);
+  route.contractors.push({id:uid(), name:result.value});
+  await saveDB();
+  renderSettings();
+  showToast('Kontrahent dodany do: '+route.name);
+});
+
+document.getElementById('settingsAddRouteBtn').addEventListener('click', async ()=>{
+  const name = await askText({title:'Nowa trasa', placeholder:'np. Zalesie / Górki'});
+  if(!name) return;
+  DB.routes.push({id:uid(), name:name.trim(), contractors:[]});
+  await saveDB();
+  renderSettings();
+  showToast('Trasa dodana');
+});
+
+// ---------- INIT ----------
+(async function init(){
+  await loadDB();
+  renderRoutes();
+})();
+</script>
+</body>
+</html>
